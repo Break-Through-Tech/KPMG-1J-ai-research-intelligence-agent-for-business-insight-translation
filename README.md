@@ -15,7 +15,7 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 | Chythra Malapati | @ | Automated paper download, end-to-end pipeline, web app, client projects |
 | Thania Manik | @ | Combined retriever, retrieval evaluation and relevance labels, industry applications |
 | Lakshmee Harivanam | @ | Summarization prompt, summary evaluation, POC Starter |
-| Alena | @ | Chunking, embedding model comparison, EDA |
+| Alena | @alenakpatel | Chunking, embedding model comparison, EDA |
 | Olivia | @oliiviiak | Hybrid search, deduplication and reranking, citations, comments |
 | Liva | @ | RAG pipeline, workflow testing |
 | Abdullah Al Muthasim | @ | Query rewriter and retrieval benchmark, gold-standard briefs, failure analysis, storage for adaptations, pilot plans and comments |
