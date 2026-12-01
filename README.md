@@ -12,25 +12,23 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 |---|---|---|
 | Jenna Hunte | @jehunte | Break Through Tech Coach |
 | Grace Zhou | @grcezh8 | LanceDB vector store, corpus workflow, token compression, market research feature |
-| Chythra Malapati | @ | Automated paper download, end-to-end pipeline, web app, client projects |
-| Thania Manik | @ | Combined retriever, retrieval evaluation and relevance labels, industry applications |
-| Lakshmee Harivanam | @ | Summarization prompt, summary evaluation, POC Starter |
-| Alena | @alenakpatel | Chunking, embedding model comparison, EDA |
+| Chythra Malapati | @chythram1 | Automated paper download, end-to-end pipeline, web app, client projects |
+| Thania Manik | @niaromauli | Combined retriever, retrieval evaluation and relevance labels, industry applications |
+| Lakshmee Harivanam | @sonu-h | Summarization prompt, summary evaluation, POC Starter |
+| Alena Patel | @alenakpatel | Chunking, embedding model comparison, EDA |
 | Olivia | @oliiviiak | Hybrid search, deduplication and reranking, citations, comments |
 | Liva | @ | RAG pipeline, workflow testing |
-| Abdullah Al Muthasim | @ | Query rewriter and retrieval benchmark, gold-standard briefs, failure analysis, storage for adaptations, pilot plans and comments |
-
-*Team: please check your row and fill in your GitHub handle.*
+| Abdullah Al Muthasim | @abdullahalmuthasim | Query rewriter and retrieval benchmark, gold-standard briefs, failure analysis, storage for adaptations, pilot plans and comments |
 
 ---
 
 ## 🎯 Project Highlights
 
 - Built a **retrieval-augmented generation (RAG) agent** that answers business questions from recent arXiv AI research, with every claim cited to a paper.
-- Indexed **6,500+ recent AI papers**, refreshed automatically three times a week.
+- Indexed **about 10,000 recent AI papers**, refreshed automatically three times a week.
 - Chose the **LanceDB combined retriever** after comparing three search methods: it ranked every expected paper first, was about **9× faster** than our first version and used an **8× smaller** index (`evaluation/results/retriever_comparison.md`).
 - Split the answer into **two steps**, a research summary and then a business brief, so the facts and the business interpretation can be checked separately.
-- Built a **consultant web app**: briefs for different audiences, a Library, client projects, a review queue, industry applications, a pilot plan builder, and a market scan from SEC filings.
+- Built a **consultant web app**: briefs for different audiences, a Library, client projects, a review queue, industry applications, a pilot plan builder, a market scan from SEC filings, and notes/slides you can download as PowerPoint.
 - Tested the system with **benchmark questions, human-written gold-standard briefs, a failure-case catalog and automatic citation checks**.
 
 ---
@@ -39,7 +37,7 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 
 ```
 Business question
-  -> Search 6,500+ arXiv papers (keyword + meaning search, top 5 papers)
+  -> Search about 10,000 arXiv papers (keyword + meaning search, top 5 papers)
   -> Step 1: research summary (Objective, Methodology, Key Findings, Limitations), cited by paper ID
   -> Citation check: every cited paper must have been retrieved
   -> Step 2: business brief (Bottom Line, Why It Matters, What To Do, Evidence Strength, Caveat, Sources)
@@ -56,6 +54,7 @@ Business question
 - **Industry applications:** how the research could apply in a chosen industry.
 - **POC Starter:** pick a use case, answer a few questions, and get an editable pilot checklist that is saved.
 - **Market scan:** what public companies say in their SEC filings about the technology, and where that points to growth.
+- **Present (notes/slides):** turn a brief into a slide outline with speaker notes and likely audience questions, for a chosen audience and talk length, optionally including a saved pilot plan or market scan. Download it as PowerPoint.
 
 ---
 
@@ -81,7 +80,7 @@ Run `pip install -r requirements.txt` again whenever you pull new changes, since
 ./scripts/get_latest_data.sh
 ```
 
-This downloads the latest published papers and search index (about 2 GB) into `data/papers_clean.parquet` and `data/index/`. You only need it once: after that the app keeps itself up to date (it downloads newer data when it starts, and the **Check for new data** link under the search box updates it while it runs). You can skip this step too and let the first start download everything. To build the index yourself instead (one time, about 20 minutes), see `src/pipeline/README.md`, Setup.
+This downloads the latest published papers and search index (about 2.5 GB) into `data/papers_clean.parquet` and `data/index/`. You only need it once: after that the app keeps itself up to date (it downloads newer data when it starts, and the **Check for new data** link under the search box updates it while it runs). You can skip this step too and let the first start download everything. To build the index yourself instead (one time, about 20 minutes), see `src/pipeline/README.md`, Setup.
 
 **3. Set your API key**
 
@@ -195,7 +194,6 @@ Each folder under `src/` has its own README with details.
 ## 🚀 Next Steps
 
 - Save AI-generated industry use cases, constraints and considerations automatically.
-- Add a button that turns briefs into notes or slides for leadership.
 - Show the reasoning and citations behind each pilot checklist step.
 - Label the remaining search results to make the evaluation numbers more reliable.
 - Keep testing ways to lower cost per question, now focusing on answer length.
