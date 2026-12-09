@@ -11,7 +11,8 @@ from pathlib import Path
 import pandas as pd
 
 from ..vectorizing.embedder import DEFAULT_MODEL, TextEmbedder
-from .store import open_index, open_paper_table, search, update_index, update_paper_vectors
+from .store import (open_index, open_paper_table, prune_old_versions, search, update_index,
+                    update_paper_vectors)
 
 
 def main():
@@ -60,6 +61,10 @@ def main():
         print(f"embedded {n:,} paper titles and abstracts")
     else:
         print(f"{args.papers} not found, skipping paper vectors (the retriever embeds them at startup instead)")
+
+    # drop the old versions each update leaves behind, so the published index stays small
+    prune_old_versions(args.index_dir)
+    print("removed old index versions")
 
 
 if __name__ == "__main__":

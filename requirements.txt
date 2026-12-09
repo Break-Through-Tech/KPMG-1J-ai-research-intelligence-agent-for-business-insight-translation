@@ -1,14 +1,15 @@
-pandas
-pyarrow
-arxiv
-requests
-pymupdf4llm<2  # 2.0 is an empty package; its code moved into pymupdf 2.x
-matplotlib
-pytest
-sentence-transformers
-lancedb
-openai
-fastapi
-httpx  # FastAPI's TestClient, used by the app tests (chromadb used to bring it in)
-uvicorn
-python-pptx>=1.0  # Present tab's Download PowerPoint
+# pinned to the versions the full test suite passed with, so a later install behaves the same
+pandas==3.0.6
+pyarrow==25.0.1
+arxiv==4.0.1
+requests==2.34.2
+pymupdf4llm==1.28.2  # 2.0 is an empty package; its code moved into pymupdf 2.x
+matplotlib==3.11.2
+pytest==9.1.1
+sentence-transformers==6.1.0
+lancedb==0.40.0
+openai==3.31.0
+fastapi==0.158.1
+httpx==0.28.1  # FastAPI's TestClient, used by the app tests (chromadb used to bring it in)
+uvicorn==0.54.0
+python-pptx==1.0.2  # Present tab's Download PowerPoint

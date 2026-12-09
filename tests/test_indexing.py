@@ -5,7 +5,8 @@ import pandas as pd
 import pytest
 
 from src.indexing.manifest import load_manifest
-from src.indexing.store import indexed_versions, load_paper_vectors, open_index, search, update_index, update_paper_vectors
+from src.indexing.store import (indexed_versions, load_paper_vectors, open_index, prune_old_versions, search,
+                                update_index, update_paper_vectors)
 from src.vectorizing.embedder import TextEmbedder
 
 PAPERS = {
@@ -193,3 +194,18 @@ def test_empty_chunks_mean_nothing_to_add(index, embedder):
     table, path = index
     assert update_index(table, pd.DataFrame(), embedder, path) == 0
     assert table.count_rows() == 3
+
+
+def test_pruning_keeps_only_the_latest_version_and_its_rows(index, embedder):
+    table, path = index
+    v2 = make_chunks("2609.00001", version=2, text="Version two text about auditing with retrieval.")
+    update_index(table, v2, embedder, path)
+    assert len(table.list_versions()) > 1
+
+    prune_old_versions(path)
+
+    reopened = open_index(path, embedder)
+    assert len(reopened.list_versions()) == 1
+    assert reopened.count_rows() == 3
+    top = search(reopened, embedder, PAPERS["2609.00002"][2], k=1)[0]
+    assert top["chunk_id"] == "2609.00002::0000"

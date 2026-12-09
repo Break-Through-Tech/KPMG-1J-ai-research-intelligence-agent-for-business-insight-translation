@@ -3,6 +3,8 @@
 # data/chunks.parquet -> data/index/ (LanceDB table "chunks" + index_manifest.json)
 
 import time
+import warnings
+from datetime import timedelta
 from pathlib import Path
 
 import lancedb
@@ -221,6 +223,21 @@ def open_paper_table(index_dir, dim, rebuild=False):
     db = lancedb.connect(index_dir)
     return db.create_table(PAPERS_TABLE, schema=make_paper_schema(dim),
                            mode="overwrite" if rebuild else "create", exist_ok=not rebuild)
+
+
+def prune_old_versions(index_dir) -> None:
+    """deletes the files of every older version of each table, keeping only the latest.
+    every delete + add makes a new version and LanceDB keeps the old data files for 7 days,
+    so without this the published index carries every earlier copy: 2.3 GB instead of
+    0.8 GB, over GitHub's 2 GB limit for a release file.
+    only run it when nothing else is reading or writing the index"""
+    db = lancedb.connect(index_dir)
+    for name in (TABLE_NAME, PAPERS_TABLE):
+        if name in db.list_tables().tables:
+            with warnings.catch_warnings():
+                # LanceDB warns about the concurrent-reader risk described above
+                warnings.filterwarnings("ignore", message=r"optimize\(cleanup_older_than=0\)")
+                db.open_table(name).optimize(cleanup_older_than=timedelta(0), delete_unverified=True)
 
 
 def load_paper_vectors(index_dir) -> dict:

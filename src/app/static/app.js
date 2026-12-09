@@ -148,11 +148,10 @@ function corpus() {
   return (state.info && state.info.corpus) || {};
 }
 
-function indexedText(long = true) {
+function indexedText() {
   const c = corpus();
   if (!c.papers) return state.info ? "Corpus not loaded" : "Loading…";
-  const count = `${c.papers.toLocaleString("en-US")} papers indexed${long ? " from arXiv" : ""}`;
-  return long ? `${count}, ${formatDate(c.first_date, false)} to ${formatDate(c.last_date)}` : count;
+  return `${c.papers.toLocaleString("en-US")} papers indexed`;
 }
 
 // Hover text: papers downloaded but not searchable yet, and when the index was built
@@ -223,7 +222,7 @@ async function pollDataUpdate() {
   }
   if (status.state === "done") {
     if (status.updated) {
-      // the header's paper count and dates come from /api/info
+      // the header's paper count and the date filter's range come from /api/info
       try { state.info = await api("/api/info"); } catch { /* keep the old count */ }
       const indexed = document.querySelector(".indexed");
       if (indexed) {
@@ -475,7 +474,7 @@ function setNav(page) {
 function topbarTitle(title) {
   topbar.className = "topbar";
   topbar.innerHTML = `<p class="topbar-title">${esc(title)}</p>
-    <p class="indexed" title="${esc(indexedTitle())}"><span class="dot" aria-hidden="true"></span>${esc(indexedText(false))}</p>`;
+    <p class="indexed" title="${esc(indexedTitle())}"><span class="dot" aria-hidden="true"></span>${esc(indexedText())}</p>`;
 }
 
 function topbarSearch() {
@@ -487,7 +486,7 @@ function topbarSearch() {
       <input id="quick-q" type="text" placeholder="Search Research Topic" autocomplete="off">
       <button class="btn-research" type="submit">Research ${ARROW}</button>
     </form>
-    <p class="indexed" title="${esc(indexedTitle())}"><span class="dot" aria-hidden="true"></span>${esc(indexedText(false))}</p>`;
+    <p class="indexed" title="${esc(indexedTitle())}"><span class="dot" aria-hidden="true"></span>${esc(indexedText())}</p>`;
 
   document.getElementById("quick-form").addEventListener("submit", (e) => {
     e.preventDefault();

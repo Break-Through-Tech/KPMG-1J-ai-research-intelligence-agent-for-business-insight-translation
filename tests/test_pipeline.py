@@ -364,6 +364,37 @@ def test_daily_limit_stops_without_waiting(monkeypatch):
     assert waits == []
 
 
+OPENAI_NO_CREDIT = (
+    "Error code: 429 - {'error': {'message': 'You exceeded your current quota, please check your plan "
+    "and billing details.', 'type': 'insufficient_quota', 'param': None, 'code': 'insufficient_quota'}}"
+)
+
+
+def test_out_of_credit_stops_without_waiting(monkeypatch):
+    llm, completions, waits = make_llm(monkeypatch, [rate_limit_error(OPENAI_NO_CREDIT)])
+
+    with pytest.raises(RuntimeError, match="no credit left"):
+        llm.generate("system", "user")
+
+    assert completions.calls == 1
+    assert waits == []
+
+
+def test_gemini_per_minute_quota_message_still_retries(monkeypatch):
+    # Gemini's per-minute error also says "You exceeded your current quota"
+    llm, completions, waits = make_llm(monkeypatch, [rate_limit_error(GEMINI_REAL_ERROR)])
+
+    assert llm.generate("system", "user") == "Summary [2609.38107v1]"
+    assert completions.calls == 2
+
+
+def test_openai_drops_temperature_only_for_models_that_reject_it(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    assert LLM(provider="openai").temperature is None                      # gpt-5-mini
+    assert LLM(provider="openai", model="o4-mini").temperature is None
+    assert LLM(provider="openai", model="gpt-4.1", temperature=0.1).temperature == 0.1
+
+
 def test_gives_up_after_max_retries(monkeypatch):
     errors = [rate_limit_error("slow down") for _ in range(3)]
     llm, completions, waits = make_llm(monkeypatch, errors, max_retries=2)

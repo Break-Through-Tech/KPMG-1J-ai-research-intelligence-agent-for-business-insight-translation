@@ -183,7 +183,8 @@ def create_app(retriever, llm, store, corpus=None, examples=None, projects=None,
     projects:  a ProjectStore (defaults to a "projects" folder next to the briefs)
     adaptations, pilot_plans, comments: an AdaptationStore, PilotPlanStore and
                CommentStore (each defaults to a folder next to the briefs)
-    corpus:    {"papers": int, "first_date": str, "last_date": str} for the header
+    corpus:    {"papers": int, "first_date": str, "last_date": str}: the header's paper
+               count and the date filter's range
     examples:  example questions for the ask page
     market_scans, edgar: a MarketScanStore and an EdgarClient for the Market tab
                (src/app/market.py); edgar is None when SEC_USER_AGENT isn't set
@@ -786,9 +787,10 @@ def static_version():
 
 def corpus_info(papers_path, index_dir=None):
     """
-    What the header says is searchable. The count and dates come from the search
-    index's manifest when there is one, since papers in the dataset that aren't
-    embedded yet can't be found; the topic list comes from the dataset.
+    What is searchable: the header's paper count and the date filter's range. The
+    count and dates come from the search index's manifest when there is one, since
+    papers in the dataset that aren't embedded yet can't be found; the topic list
+    comes from the dataset.
     """
     import pandas as pd
 

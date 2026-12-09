@@ -17,7 +17,7 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 | Lakshmee Harivanam | @sonu-h | Summarization prompt, summary evaluation, POC Starter |
 | Alena Patel | @alenakpatel | Chunking, embedding model comparison, EDA |
 | Olivia | @oliiviiak | Hybrid search, deduplication and reranking, citations, comments |
-| Liva | @ | RAG pipeline, workflow testing |
+| Liva | @livarhassan-arch | RAG pipeline, workflow testing |
 | Abdullah Al Muthasim | @abdullahalmuthasim | Query rewriter and retrieval benchmark, gold-standard briefs, failure analysis, storage for adaptations, pilot plans and comments |
 
 ---

@@ -4,7 +4,7 @@
 # summarization testing (src/summarization/README.md). Its free tier allows 8,000
 # tokens a minute, less than a summary prompt with the results and limitations
 # passages (about 9,000-12,000), so it needs a paid Groq plan for full runs.
-# NVIDIA (free trial, larger limits) and Gemini are available with --provider.
+# NVIDIA (free trial, larger limits), Gemini and OpenAI (paid) are available with --provider.
 
 import os
 import re
@@ -31,6 +31,14 @@ PROVIDERS = {
         "base_url": "https://integrate.api.nvidia.com/v1",
         "key_variable": "NVIDIA_API_KEY",
         "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    },
+    # paid API at platform.openai.com. GPT-5 and o-series models only accept their
+    # default temperature, so it's left out of their requests; other models still get it
+    "openai": {
+        "base_url": "https://api.openai.com/v1",
+        "key_variable": "OPENAI_API_KEY",
+        "model": "gpt-5-mini",
+        "default_temperature_models": ("gpt-5", "o1", "o3", "o4"),
     },
 }
 
@@ -70,6 +78,15 @@ def load_env_file(path=".env"):
 
 def is_daily_limit(message):
     return any(marker.lower() in message.lower() for marker in DAILY_LIMIT_MARKERS)
+
+
+def is_out_of_credit(error):
+    """
+    OpenAI answers 429 with code insufficient_quota when the account has no credit
+    or hit its billing cap, which retrying won't fix. Matched on the code, not the
+    message: Gemini's per-minute limit also says "You exceeded your current quota".
+    """
+    return getattr(error, "code", None) == "insufficient_quota" or "insufficient_quota" in str(error)
 
 
 def retry_wait_seconds(error, attempt):
@@ -121,7 +138,9 @@ class LLM:
 
         self.provider = provider
         self.model = model or settings["model"]
-        self.temperature = temperature
+        # None leaves temperature out, for models that only accept their default
+        fixed = settings.get("default_temperature_models", ())
+        self.temperature = None if self.model.startswith(fixed) else temperature
         # gpt-oss and Gemini are reasoning models: their hidden reasoning
         # counts toward max_tokens, so 1500 cut off most 5-paper summaries
         self.max_tokens = max_tokens
@@ -192,6 +211,8 @@ class LLM:
                 {"reasoning_effort": self.reasoning_effort}
                 if self.reasoning_effort else {}
             )
+            if self.temperature is not None:
+                extra["temperature"] = self.temperature
 
             try:
                 return self.client.chat.completions.create(
@@ -200,12 +221,17 @@ class LLM:
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}
                     ],
-                    temperature=self.temperature,
                     max_completion_tokens=self.max_tokens,
                     **extra
                 )
 
             except RateLimitError as error:
+                if is_out_of_credit(error):
+                    raise RuntimeError(
+                        f"The {self.provider} account for this API key has no credit left. "
+                        "Add credit or raise the billing limit, or switch with --provider."
+                    ) from error
+
                 if is_daily_limit(str(error)):
                     raise RuntimeError(
                         f"The daily {self.provider} limit for this API key is used up. "
@@ -233,7 +259,8 @@ def add_llm_arguments(parser):
         choices=list(PROVIDERS),
         default=DEFAULT_PROVIDER,
         help="LLM service: groq (GROQ_API_KEY, default), "
-             "nvidia (NVIDIA_API_KEY, free key at build.nvidia.com) or gemini (GEMINI_API_KEY)"
+             "nvidia (NVIDIA_API_KEY, free key at build.nvidia.com), gemini (GEMINI_API_KEY) "
+             "or openai (OPENAI_API_KEY, paid)"
     )
     parser.add_argument(
         "--model",
