@@ -25,9 +25,8 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 ## 🎯 Project Highlights
 
 - Built a **retrieval-augmented generation (RAG) agent** that answers business questions from recent arXiv AI research, with every claim cited to a paper.
-- Indexed **about 10,000 recent AI papers**, refreshed automatically three times a week.
+- Indexed **more than 10,000 recent AI papers**, refreshed automatically three times a week.
 - Chose the **LanceDB combined retriever** after comparing three search methods: it ranked every expected paper first, was about **9× faster** than our first version and used an **8× smaller** index (`evaluation/results/retriever_comparison.md`).
-- Split the answer into **two steps**, a research summary and then a business brief, so the facts and the business interpretation can be checked separately.
 - Built a **consultant web app**: briefs for different audiences, a Library, client projects, a review queue, industry applications, a pilot plan builder, a market scan from SEC filings, and notes/slides you can download as PowerPoint.
 - Tested the system with **benchmark questions, human-written gold-standard briefs, a failure-case catalog and automatic citation checks**.
 
@@ -37,7 +36,7 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 
 ```
 Business question
-  -> Search about 10,000 arXiv papers (keyword + meaning search, top 5 papers)
+  -> Search more than 10,000 arXiv papers (keyword + meaning search, top 5 papers)
   -> Step 1: research summary (Objective, Methodology, Key Findings, Limitations), cited by paper ID
   -> Citation check: every cited paper must have been retrieved
   -> Step 2: business brief (Bottom Line, Why It Matters, What To Do, Evidence Strength, Caveat, Sources)
@@ -124,7 +123,19 @@ This project was completed for the **Break Through Tech AI Studio** with **KPMG*
 
 ## 📊 Data Exploration
 
-**Data:** recent AI research papers from [arXiv](https://arxiv.org), category `cs.AI` (papers often cross-list in Language, Machine learning, Vision, Security, Robotics and more). For each paper we keep the title, abstract, date, category and full text.
+**Source:** recent AI research papers from [arXiv](https://arxiv.org), category `cs.AI`, pulled through the arXiv API with the PDFs. Papers are often cross-listed in Vision, Machine learning, Language, Security, Robotics and more.
+
+**Size:** more than 10,000 papers, about 320,000 searchable passages. The corpus grows with every scheduled update; the app header shows the current count.
+
+**Structure:**
+
+| File | Format | One row per | Main fields |
+|---|---|---|---|
+| `data/papers_clean.parquet` (about 670 MB) | Parquet | paper | `arxiv_id`, `title`, `abstract_clean`, `authors`, `primary_category`, `categories`, `published_date`, `body_text`, `sections`, word and token counts, `quality_issues`, `is_usable` |
+| `data/chunks.parquet` | Parquet | passage | `chunk_id`, `paper_id`, `section`, `section_type`, `text`, plus the paper's title, date and categories for citing and filtering |
+| `data/index/` | LanceDB | passage / paper | a 384-dimension vector for each passage and for each paper's title and abstract, with a keyword index on the passage text |
+
+Both files and the index are published as a GitHub release, so nobody has to rebuild them.
 
 **Preparation**
 
@@ -133,7 +144,22 @@ This project was completed for the **Break Through Tech AI Studio** with **KPMG*
 3. **Chunking** (`src/chunking`): splits each paper into small passages by section.
 4. **Embedding and indexing** (`src/vectorizing`, `src/indexing`): turns each chunk into a vector with `BAAI/bge-small-en-v1.5` and stores it in LanceDB.
 
-EDA notebooks are in `notebooks/` (see `notebooks/README_eda_comparison.md`).
+**Assumptions:** we use only `cs.AI` papers (including their cross-lists), keep the newest version of each paper, and treat a paper with a nearly empty body as unusable rather than guessing at its text.
+
+**What the EDA showed** (`notebooks/eda_corpus.ipynb`, on an early sample of 160 papers; see `notebooks/README_eda_comparison.md`):
+
+- **Every paper had markdown headings**, so we split papers by section instead of fixed-size windows. That also lets the summary step pull each paper's results and limitations passages.
+- **References and appendices are almost half the text.** Left in, they would crowd search results with citation lists, so they are removed from the searchable body.
+- **Raw PDF text is noisy:** about 22 repeated header, footer and page-number lines per paper, plus HTML tags and picture placeholders. Preprocessing strips them before chunking.
+- **The corpus is broader than "AI":** most papers are `cs.AI`, but many are primarily Vision, Machine learning or Language papers, which is why the app offers topic filters.
+
+![Share of cleaned text by section type](reports/figures/section_type_share.png)
+
+*Share of characters by section type. Grey sections (appendix, references, front and back matter, acknowledgments) are left out of the searchable text; together, appendices and references are about 45% of a paper.*
+
+![Primary category of the sample papers](reports/figures/primary_categories.png)
+
+*Primary arXiv category of the 160 sample papers. `cs.AI` leads, but Vision (`cs.CV`), Machine learning (`cs.LG`) and Language (`cs.CL`) are common too.*
 
 ---
 
@@ -143,7 +169,7 @@ EDA notebooks are in `notebooks/` (see `notebooks/README_eda_comparison.md`).
 
 **Query rewriting.** We built a rewriter that turns business-style questions into research-style search queries (`src/rag/query_rewriter.py`) and compared search results with and without it on the benchmark (`src/evaluation/run_retrieval_benchmark.py`). The web app currently searches with the question as typed.
 
-**Language model.** NVIDIA Nemotron Ultra (`nvidia/nemotron-3-ultra-550b-a55b`) writes the summary and the brief. The app also supports Groq and Gemini with `--provider`.
+**Language model.** NVIDIA Nemotron Ultra (`nvidia/nemotron-3-ultra-550b-a55b`) writes the summary and the brief. The app also supports Groq, Gemini and OpenAI with `--provider`.
 
 **Prompts.** Two-step prompting: a few-shot research summary that may only use the retrieved papers (`src/summarization`), then a business brief that may only use that summary (`src/translation`).
 
@@ -189,6 +215,47 @@ See `evaluation/README.md` for every result file.
 
 Each folder under `src/` has its own README with details.
 
+### Code highlights
+
+| File | Key function or class | What it does |
+|---|---|---|
+| `src/ingestion/pipeline.py` | `run_pipeline()` | Fetches new arXiv papers, downloads the PDFs, extracts the text and saves the dataset |
+| `src/preprocessing/pipeline.py` | `run_preprocessing()` | Removes duplicates and boilerplate, labels sections and flags broken papers |
+| `src/chunking/chunker.py` | `chunk_paper()` | Splits a paper's sections into overlapping passages of up to 512 tokens |
+| `src/indexing/store.py` | `update_index()`, `prune_old_versions()` | Embeds new passages into LanceDB and keeps the published index small |
+| `src/rag/lance_retriever.py` | `LanceCombinedRetriever.search()`, `rrf_merge()` | Title/abstract search plus hybrid passage search, merged with reciprocal rank fusion |
+| `src/summarization/prompts.py` | `build_summarization_prompt()` | The research summary prompt: cite paper IDs, use only the retrieved text |
+| `src/translation/prompts.py` | `build_business_prompt()` | Turns the summary into the business brief for the chosen audience and client |
+| `src/pipeline/pipeline.py` | `answer_query()`, `check_citations()`, `run_benchmark()` | Search → summary → brief, the citation check, and the benchmark runner |
+| `src/pipeline/llm.py` | `LLM` | One client for Groq, NVIDIA, Gemini and OpenAI, with rate-limit retries |
+| `src/app/server.py` | `create_app()` | The FastAPI web app and its routes |
+| `src/app/checks.py` | `run_checks()` | Review checks on every brief: citations, template, evidence level |
+| `src/market/scan.py` | `gather()`, `check_scan()` | Collects SEC filings for a market scan and checks the result against them |
+| `src/app/present.py`, `present_pptx.py` | `check_deck()`, `build_pptx()` | Checks a slide outline against its sources and builds the PowerPoint file |
+
+---
+
+## 💬 Discussion and Reflection
+
+**What worked**
+
+- **Grounding everything in retrieved text.** Every step may only use what came before it (papers → summary → brief), and simple rule-based checks catch citations to papers that were never retrieved. This made the output trustworthy enough to review instead of rewrite.
+- **Measuring before choosing.** Comparing three retrievers on the same benchmark showed that how papers are ranked mattered more than which database we used, and it gave us a clear reason to switch to LanceDB.
+- **Trying ideas and removing them when the numbers said so.** The context compressor looked like an easy cost saving, but testing showed answers got slower and one number was misstated, so we took it out.
+
+**What didn't work, and why**
+
+- **Free API limits shaped the design.** A full summary prompt is 9,000 to 12,000 tokens, more than Groq's free tier allows per minute, so we added support for several providers and retries that respect each provider's limits.
+- **The automatic corpus update stopped publishing** once the search index passed GitHub's 2 GB limit for a release file. The index was keeping every older copy of itself; deleting old versions after each update brought it from 2.3 GB to about 0.8 GB.
+- **Our answer key aged.** Expected papers for two benchmark questions were chosen from a smaller corpus, and newer on-topic papers now rank above them. A benchmark on a growing corpus needs regular review.
+- **Answer quality is only partly measured.** Search quality and citations are checked automatically, but full answers are reviewed by hand, and only about a quarter of search results have relevance labels.
+
+**How we worked**
+
+- **We prioritized.** Building every feature we brainstormed wasn't realistic in one semester, so we ranked ideas by value to a consultant and built the core research-to-brief flow first. The Library, projects, review queue, POC Starter, market scan and presentations came after that flow was reliable.
+- **Separate branches and pull requests** let each of us build and test a part on our own (ingestion, retrieval, prompts, evaluation, app features) without breaking the shared `main` branch. Automated tests on every pull request caught problems before they were merged.
+- **Presenting our work at every meeting** kept everyone up to date, surfaced problems early, and pushed the project forward week by week.
+
 ---
 
 ## 🚀 Next Steps
@@ -202,7 +269,7 @@ Each folder under `src/` has its own README with details.
 
 ## 📝 License
 
-This project is licensed under the MIT License. *(Team: confirm this license with our Challenge Advisor before the final submission.)*
+This project is licensed under the [MIT License](LICENSE): anyone may use, copy, modify and share the code, provided the license notice is kept.
 
 ---
 
