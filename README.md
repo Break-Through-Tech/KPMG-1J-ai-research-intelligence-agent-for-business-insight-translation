@@ -24,11 +24,11 @@ Consultants get asked about AI all the time, but the answers are buried in hundr
 
 ## 🎯 Project Highlights
 
-- Built a **retrieval-augmented generation (RAG) agent** that answers business questions from recent arXiv AI research, with every claim cited to a paper.
-- Indexed **more than 10,000 recent AI papers**, refreshed automatically three times a week.
-- Chose the **LanceDB combined retriever** after comparing three search methods: it ranked every expected paper first, was about **9× faster** than our first version and used an **8× smaller** index (`evaluation/results/retriever_comparison.md`).
-- Built a **consultant web app**: briefs for different audiences, a Library, client projects, a review queue, industry applications, a pilot plan builder, a market scan from SEC filings, and notes/slides you can download as PowerPoint.
-- Tested the system with **benchmark questions, human-written gold-standard briefs, a failure-case catalog and automatic citation checks**.
+- Built a **retrieval-augmented generation (RAG) agent** that answers business questions from recent arXiv AI research, with every claim cited to a paper
+- Indexed **more than 10,000 recent AI papers**, refreshed automatically three times a week
+- Chose the **LanceDB combined retriever** after comparing three search methods: it ranked every expected paper first, was about **9× faster** than our first version and used an **8× smaller** index (`evaluation/results/retriever_comparison.md`)
+- Built a **consultant web app**: briefs for different audiences, a Library, client projects, a review queue, industry applications, a pilot plan builder, a market scan from SEC filings, and notes/slides you can download as PowerPoint
+- Tested the system with **benchmark questions, human-written gold-standard briefs, a failure-case catalog and automatic citation checks**
 
 ---
 
@@ -45,15 +45,15 @@ Business question
 
 **What the web app can do**
 
-- **Ask a question** and choose the audience: Executive, Risk & compliance, or Technical lead.
-- **Library:** every saved brief, with filters for audience, status, evidence level, date and project. Opening a saved brief costs no AI calls.
-- **Projects:** organize briefs by client; briefs asked inside a project are tailored to that client.
-- **Review Queue:** every brief starts as "Awaiting review" until a reviewer approves it or requests changes.
-- **Follow-up questions** and **rewrite for another audience**, using the saved summary.
-- **Industry applications:** how the research could apply in a chosen industry.
-- **POC Starter:** pick a use case, answer a few questions, and get an editable pilot checklist that is saved.
-- **Market scan:** what public companies say in their SEC filings about the technology, and where that points to growth.
-- **Present (notes/slides):** turn a brief into a slide outline with speaker notes and likely audience questions, for a chosen audience and talk length, optionally including a saved pilot plan or market scan. Download it as PowerPoint.
+- **Ask a question** and choose the audience: Executive, Risk & compliance, or Technical lead
+- **Library:** every saved brief, with filters for audience, status, evidence level, date and project. Opening a saved brief costs no AI calls
+- **Projects:** organize briefs by client; briefs asked inside a project are tailored to that client
+- **Review Queue:** every brief starts as "Awaiting review" until a reviewer approves it or requests changes
+- **Follow-up questions** and **rewrite for another audience**, using the saved summary
+- **Industry applications:** how the research could apply in a chosen industry
+- **POC Starter:** pick a use case, answer a few questions, and get an editable pilot checklist that is saved
+- **Market scan:** what public companies say in their SEC filings about the technology, and where that points to growth
+- **Present (notes/slides):** turn a brief into a slide outline with speaker notes and likely audience questions, for a chosen audience and talk length, optionally including a saved pilot plan or market scan. Download it as PowerPoint
 
 ---
 
@@ -139,19 +139,19 @@ Both files and the index are published as a GitHub release, so nobody has to reb
 
 **Preparation**
 
-1. **Ingestion** (`src/ingestion`): a GitHub workflow downloads new papers every Monday, Wednesday and Friday, extracts the PDF text and publishes the dataset as a GitHub release.
-2. **Preprocessing** (`src/preprocessing`): removes boilerplate, normalizes text and labels sections (results, limitations, conclusion...).
-3. **Chunking** (`src/chunking`): splits each paper into small passages by section.
-4. **Embedding and indexing** (`src/vectorizing`, `src/indexing`): turns each chunk into a vector with `BAAI/bge-small-en-v1.5` and stores it in LanceDB.
+1. **Ingestion** (`src/ingestion`): a GitHub workflow downloads new papers every Monday, Wednesday and Friday, extracts the PDF text and publishes the dataset as a GitHub release
+2. **Preprocessing** (`src/preprocessing`): removes boilerplate, normalizes text and labels sections (results, limitations, conclusion...)
+3. **Chunking** (`src/chunking`): splits each paper into small passages by section
+4. **Embedding and indexing** (`src/vectorizing`, `src/indexing`): turns each chunk into a vector with `BAAI/bge-small-en-v1.5` and stores it in LanceDB
 
 **Assumptions:** we use only `cs.AI` papers (including their cross-lists), keep the newest version of each paper, and treat a paper with a nearly empty body as unusable rather than guessing at its text.
 
 **What the EDA showed** (`notebooks/eda_corpus.ipynb`, on an early sample of 160 papers; see `notebooks/README_eda_comparison.md`):
 
-- **Every paper had markdown headings**, so we split papers by section instead of fixed-size windows. That also lets the summary step pull each paper's results and limitations passages.
-- **References and appendices are almost half the text.** Left in, they would crowd search results with citation lists, so they are removed from the searchable body.
-- **Raw PDF text is noisy:** about 22 repeated header, footer and page-number lines per paper, plus HTML tags and picture placeholders. Preprocessing strips them before chunking.
-- **The corpus is broader than "AI":** most papers are `cs.AI`, but many are primarily Vision, Machine learning or Language papers, which is why the app offers topic filters.
+- **Every paper had markdown headings**, so we split papers by section instead of fixed-size windows. That also lets the summary step pull each paper's results and limitations passages
+- **References and appendices are almost half the text.** Left in, they would crowd search results with citation lists, so they are removed from the searchable body
+- **Raw PDF text is noisy:** about 22 repeated header, footer and page-number lines per paper, plus HTML tags and picture placeholders. Preprocessing strips them before chunking
+- **The corpus is broader than "AI":** most papers are `cs.AI`, but many are primarily Vision, Machine learning or Language papers, which is why the app offers topic filters
 
 ![Share of cleaned text by section type](reports/figures/section_type_share.png)
 
@@ -185,10 +185,10 @@ Both files and the index are published as a GitHub release, so nobody has to reb
 | lance | 8/12 | 0.431 | 0.806 | 0.036 |
 | **lance-combined (final)** | **8/12** | **0.667** | **0.897** | **0.034** |
 
-- The ranking method mattered more than the database: adding the title/abstract ranking improved results the most.
-- The two missed questions look like gaps in our answer key: the papers ranked above the expected ones were on-topic.
-- The failure-case catalog (`evaluation/results/task8_failure_cases.md`) documents irrelevant retrievals, sensitivity to question wording and noisy chunks, with causes and fixes.
-- Compressing the input saved few tokens and made answers longer (`evaluation/results/context_compression_llm.csv`).
+- The ranking method mattered more than the database: adding the title/abstract ranking improved results the most
+- The two missed questions look like gaps in our answer key: the papers ranked above the expected ones were on-topic
+- The failure-case catalog (`evaluation/results/task8_failure_cases.md`) documents irrelevant retrievals, sensitivity to question wording and noisy chunks, with causes and fixes
+- Compressing the input saved few tokens and made answers longer (`evaluation/results/context_compression_llm.csv`)
 
 See `evaluation/README.md` for every result file.
 
@@ -239,31 +239,31 @@ Each folder under `src/` has its own README with details.
 
 **What worked**
 
-- **Grounding everything in retrieved text.** Every step may only use what came before it (papers → summary → brief), and simple rule-based checks catch citations to papers that were never retrieved. This made the output trustworthy enough to review instead of rewrite.
-- **Measuring before choosing.** Comparing three retrievers on the same benchmark showed that how papers are ranked mattered more than which database we used, and it gave us a clear reason to switch to LanceDB.
-- **Trying ideas and removing them when the numbers said so.** The context compressor looked like an easy cost saving, but testing showed answers got slower and one number was misstated, so we took it out.
+- **Grounding everything in retrieved text.** Every step may only use what came before it (papers → summary → brief), and simple rule-based checks catch citations to papers that were never retrieved. This made the output trustworthy enough to review instead of rewrite
+- **Measuring before choosing.** Comparing three retrievers on the same benchmark showed that how papers are ranked mattered more than which database we used, and it gave us a clear reason to switch to LanceDB
+- **Trying ideas and removing them when the numbers said so.** The context compressor looked like an easy cost saving, but testing showed answers got slower and one number was misstated, so we took it out
 
 **What didn't work, and why**
 
-- **Free API limits shaped the design.** A full summary prompt is 9,000 to 12,000 tokens, more than Groq's free tier allows per minute, so we added support for several providers and retries that respect each provider's limits.
-- **The automatic corpus update stopped publishing** once the search index passed GitHub's 2 GB limit for a release file. The index was keeping every older copy of itself; deleting old versions after each update brought it from 2.3 GB to about 0.8 GB.
-- **Our answer key aged.** Expected papers for two benchmark questions were chosen from a smaller corpus, and newer on-topic papers now rank above them. A benchmark on a growing corpus needs regular review.
-- **Answer quality is only partly measured.** Search quality and citations are checked automatically, but full answers are reviewed by hand, and only about a quarter of search results have relevance labels.
+- **Free API limits shaped the design.** A full summary prompt is 9,000 to 12,000 tokens, more than Groq's free tier allows per minute, so we added support for several providers and retries that respect each provider's limits
+- **The automatic corpus update stopped publishing** once the search index passed GitHub's 2 GB limit for a release file. The index was keeping every older copy of itself; deleting old versions after each update brought it from 2.3 GB to about 0.8 GB
+- **Our answer key aged.** Expected papers for two benchmark questions were chosen from a smaller corpus, and newer on-topic papers now rank above them. A benchmark on a growing corpus needs regular review
+- **Answer quality is only partly measured.** Search quality and citations are checked automatically, but full answers are reviewed by hand, and only about a quarter of search results have relevance labels
 
 **How we worked**
 
-- **We prioritized.** Building every feature we brainstormed wasn't realistic in one semester, so we ranked ideas by value to a consultant and built the core research-to-brief flow first. The Library, projects, review queue, POC Starter, market scan and presentations came after that flow was reliable.
-- **Separate branches and pull requests** let each of us build and test a part on our own (ingestion, retrieval, prompts, evaluation, app features) without breaking the shared `main` branch. Automated tests on every pull request caught problems before they were merged.
-- **Presenting our work at every meeting** kept everyone up to date, surfaced problems early, and pushed the project forward week by week.
+- **We prioritized.** Building every feature we brainstormed wasn't realistic in one semester, so we ranked ideas by value to a consultant and built the core research-to-brief flow first. The Library, projects, review queue, POC Starter, market scan and presentations came after that flow was reliable
+- **Separate branches and pull requests** let each of us build and test a part on our own (ingestion, retrieval, prompts, evaluation, app features) without breaking the shared `main` branch. Automated tests on every pull request caught problems before they were merged
+- **Presenting our work at every meeting** kept everyone up to date, surfaced problems early, and pushed the project forward week by week
 
 ---
 
 ## 🚀 Next Steps
 
-- Save AI-generated industry use cases, constraints and considerations automatically.
-- Show the reasoning and citations behind each pilot checklist step.
-- Label the remaining search results to make the evaluation numbers more reliable.
-- Keep testing ways to lower cost per question, now focusing on answer length.
+- Save AI-generated industry use cases, constraints and considerations automatically
+- Show the reasoning and citations behind each pilot checklist step
+- Label the remaining search results to make the evaluation numbers more reliable
+- Keep testing ways to lower cost per question, now focusing on answer length
 
 ---
 
